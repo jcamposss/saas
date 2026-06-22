@@ -19,7 +19,7 @@ model Equipamento {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  servicos     ServicoProgramado[]
+  servicos      ServicoProgramado[]
   movimentacoes MovimentacaoPeca[]
 }
 
@@ -32,9 +32,10 @@ model Peca {
   qtdAtual    Int      @default(0)
   qtdMinima   Int      @default(5)
   recorrencia String   @default("Não")
-  valorUnit   Float    @default(0.0)
+  valorUnit   Float    @default(0.0) // Será atualizado automaticamente pelas notas
 
   movimentacoes MovimentacaoPeca[]
+  itensNota     ItemNota[]         // Vínculo com os itens comprados
 }
 
 model MovimentacaoPeca {
@@ -51,15 +52,32 @@ model MovimentacaoPeca {
 
 // 3. NOTAS FISCAIS
 model NotaFiscal {
-  id            String   @id @default(uuid())
-  numero        String   @unique
-  tipo          String   // INSUMO, SERVICO, CONTRATO
-  fornecedorId  String
-  valorTotal    Float
-  dataEmissao   DateTime
-  criadoEm      DateTime @default(now())
+  id                  String   @id @default(uuid())
+  mesEntrada          String   // Ex: MAIO
+  numeroRimSap        String?  // Ex: 33997
+  codigoFornecedorSap String?  // Ex: 1001775
+  referencia          String   // Ex: Contrato - Manut. Preventiva e Corretiva
+  numeroNota          String   @unique
+  tipo                String   // INSUMO, SERVICO, CONTRATO
+  valorTotal          Float
+  dataEmissao         DateTime
+  criadoEm            DateTime @default(now())
 
-  fornecedor    Fornecedor @relation(fields: [fornecedorId], references: [id])
+  fornecedorId        String
+  fornecedor          Fornecedor @relation(fields: [fornecedorId], references: [id])
+  itens               ItemNota[] 
+}
+
+// O detalhe da nota (A Mágica da Automação)
+model ItemNota {
+  id           String     @id @default(uuid())
+  notaId       String
+  pecaId       String
+  quantidade   Int
+  valorUnit    Float
+  
+  nota         NotaFiscal @relation(fields: [notaId], references: [id], onDelete: Cascade)
+  peca         Peca       @relation(fields: [pecaId], references: [id])
 }
 
 // 4. FORNECEDORES E SERVIÇOS (SST)
@@ -101,4 +119,4 @@ model LogAuditoria {
   acao      String
   detalhes  String
   data      DateTime @default(now())
-} 
+}
